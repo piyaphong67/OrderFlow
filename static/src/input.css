@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition; }
+  .btn-primary { @apply btn bg-primary text-white hover:bg-primary-dark; }
+  .btn-soft { @apply btn bg-primary-light text-primary hover:bg-slate-200; }
+  .btn-danger { @apply btn bg-red-50 text-red-600 hover:bg-red-100; }
+  .card { @apply rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100; }
+  .input { @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full bg-white px-4 py-1.5 text-sm ring-1 ring-slate-200 hover:bg-primary-light; }
+  .chip-active { @apply bg-primary text-white ring-primary hover:bg-primary; }
+  .badge { @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .badge-amber { @apply bg-amber-100 text-amber-700; }
+  .badge-blue { @apply bg-blue-100 text-blue-700; }
+  .badge-green { @apply bg-green-100 text-green-700; }
+  .badge-slate { @apply bg-slate-100 text-slate-600; }
+  .badge-red { @apply bg-red-100 text-red-700; }
+}

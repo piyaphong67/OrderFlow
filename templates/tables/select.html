@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}เลือกโต๊ะ · OrderFlow{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-xl font-bold">เลือกโต๊ะ</h1>
+  <div class="flex gap-2 text-sm">
+    <span class="rounded-full bg-primary-light px-3 py-1 text-primary">ว่าง {{ count_available }}</span>
+    <span class="rounded-full bg-orange-50 px-3 py-1 text-orange-600">กำลังใช้งาน {{ count_occupied }}</span>
+  </div>
+</div>
+<form method="get" class="mb-4 flex flex-wrap gap-2">
+  <input class="input max-w-xs" type="search" name="q" value="{{ q }}" placeholder="ค้นหาหมายเลขโต๊ะ">
+  <select class="input max-w-[10rem]" name="status">
+    <option value="">ทุกสถานะ</option>
+    <option value="AVAILABLE" {% if status == "AVAILABLE" %}selected{% endif %}>ว่าง</option>
+    <option value="OCCUPIED" {% if status == "OCCUPIED" %}selected{% endif %}>กำลังใช้งาน</option>
+  </select>
+  <button class="btn-primary" type="submit">ค้นหา</button>
+</form>
+{% if tables %}
+<div class="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
+  {% for t in tables %}
+    <a href="{% url 'orders:create' t.pk %}" class="block rounded-2xl p-4 shadow-sm transition hover:shadow-md {% if t.status == 'AVAILABLE' %}border-2 border-primary bg-white{% else %}border border-orange-300 bg-orange-50{% endif %}">
+      <div class="text-lg font-bold">{{ t.label }}</div>
+      <div class="mt-1 text-xs {% if t.status == 'AVAILABLE' %}text-primary{% else %}text-orange-600{% endif %}">{{ t.get_status_display }}</div>
+      <div class="mt-3 text-xs text-slate-500">{% if t.status == "AVAILABLE" %}สร้างออเดอร์{% else %}เพิ่มรายการ{% endif %}</div>
+    </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card text-sm text-slate-500">ไม่พบโต๊ะ{% if q or status %}ตามเงื่อนไขที่ค้นหา{% else %} ผู้จัดการยังไม่ได้เพิ่มโต๊ะในระบบ{% endif %}</div>
+{% endif %}
+{% endblock %}

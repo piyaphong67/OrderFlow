@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Kitchen Display · OrderFlow{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="10">{% endblock %}
+{% block page_eyebrow %}Kitchen Order System{% endblock %}
+{% block page_title %}<div class="text-2xl font-bold"></div>{% endblock %}
+{% block content %}
+<div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold">🍳 รายการอาหารที่ต้องจัดเตรียม</h1>
+    <p class="text-sm text-slate-500">
+      {% if group == "order" %}เห็นคิวอาหารแยกตามโต๊ะ • เปลี่ยนสถานะทีละเมนู เพื่อให้หน้าร้านทราบทันทีว่าเมนูไหนพร้อมเสิร์ฟ
+      {% else %}รายการที่ยังต้องทำ จัดกลุ่มตามหมวดหมู่อาหาร • เปลี่ยนสถานะทีละเมนู{% endif %}
+    </p>
+    <p class="mt-1 text-xs text-slate-400">รีเฟรชอัตโนมัติทุก 10 วินาที</p>
+  </div>
+  {% if group == "order" %}
+    <a class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50" href="?group=category">▥ เปิดมุมมองแยกตามหมวดหมู่อาหาร</a>
+  {% else %}
+    <a class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50" href="?group=order">▥ เปิดมุมมองแยกโต๊ะ</a>
+  {% endif %}
+</div>
+
+<div class="mb-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
+  <div class="rounded-2xl border border-slate-200 border-l-4 border-l-slate-900 bg-white p-4 shadow-sm">
+    <div class="text-xs font-medium text-slate-500">ออเดอร์ทั้งหมด</div>
+    <div class="mt-2 text-3xl font-bold">{{ stats.total }}</div>
+  </div>
+  <div class="rounded-2xl border border-slate-200 border-l-4 border-l-orange-400 bg-white p-4 shadow-sm">
+    <div class="text-xs font-medium text-slate-500">⏳ รอคิวทำ</div>
+    <div class="mt-2 text-3xl font-bold text-orange-500">{{ stats.pending }}</div>
+  </div>
+  <div class="rounded-2xl border border-slate-200 border-l-4 border-l-blue-500 bg-white p-4 shadow-sm">
+    <div class="text-xs font-medium text-slate-500">🔥 กำลังทำ</div>
+    <div class="mt-2 text-3xl font-bold text-blue-500">{{ stats.preparing }}</div>
+  </div>
+  <div class="rounded-2xl border border-slate-200 border-l-4 border-l-green-500 bg-white p-4 shadow-sm">
+    <div class="text-xs font-medium text-slate-500">✅ พร้อมเสิร์ฟแล้ว</div>
+    <div class="mt-2 text-3xl font-bold text-green-600">{{ stats.ready }}</div>
+  </div>
+</div>
+
+<div class="mb-3 flex flex-wrap items-center gap-2">
+  <span class="text-sm font-medium text-slate-500">กรองสถานะด่วน:</span>
+  <a class="chip {% if not status %}chip-active{% endif %}" href="?group={{ group }}&category={{ category }}">ทั้งหมด</a>
+  {% for value, label in status_filters %}
+    <a class="chip {% if status == value %}chip-active{% endif %}" href="?group={{ group }}&status={{ value }}&category={{ category }}">{{ label }}</a>
+  {% endfor %}
+</div>
+<div class="mb-5 flex flex-wrap gap-2">
+  <a class="chip {% if not category %}chip-active{% endif %}" href="?group={{ group }}&status={{ status }}">ทั้งหมด</a>
+  {% for c in categories %}
+    <a class="chip {% if category == c.id|stringformat:'s' %}chip-active{% endif %}" href="?group={{ group }}&status={{ status }}&category={{ c.id }}">{{ c.name }}</a>
+  {% endfor %}
+</div>
+
+<div class="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
+{% for g in groups %}
+  <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    {% if group == "order" %}
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span aria-hidden="true">🪑</span>
+          <span class="text-lg font-bold">{{ g.order.table.label }}</span>
+          <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">Order #{{ g.order.pk }}</span>
+        </div>
+        {% include "orders/_status_badge.html" with status=g.order.status label=g.order.get_status_display %}
+      </div>
+      <div class="mb-4 mt-1 text-xs text-slate-500">⏱ รับออเดอร์เวลา {{ g.order.created_at|time:"H:i" }} น.</div>
+    {% else %}
+      <h2 class="mb-4 text-lg font-bold">{{ g.title }} <span class="text-sm font-normal text-slate-400">({{ g.items|length }})</span></h2>
+    {% endif %}
+
+    <ul class="space-y-3">
+      {% for item in g.items %}
+        <li class="flex items-center justify-between gap-3 border-l-4 pl-3 {{ item.border_class }}">
+          {% include "orders/_item_left.html" %}
+          <div class="flex shrink-0 flex-col items-end gap-1">
+            {% if group == "category" %}
+              <span class="text-xs text-slate-500">🪑 {{ item.order.table.label }} · {{ item.created_at|time:"H:i" }} น.</span>
+            {% endif %}
+            {% if item.status == "PENDING" %}
+              <form method="post" action="{% url 'kitchen:item_advance' item.pk %}">{% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="hidden" name="to" value="PREPARING">
+                <button type="submit" class="rounded-xl bg-amber-500 px-4 py-2 text-sm font-medium text-white hover:bg-amber-600">▶ เริ่มทำ</button>
+              </form>
+            {% elif item.status == "PREPARING" %}
+              <form method="post" action="{% url 'kitchen:item_advance' item.pk %}">{% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="hidden" name="to" value="READY">
+                <button type="submit" class="rounded-xl bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700">✓ พร้อมเสิร์ฟ</button>
+              </form>
+            {% elif item.status == "READY" %}
+              <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-700">พร้อมเสิร์ฟ · รอพนักงานรับ</span>
+            {% else %}
+              <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">เสิร์ฟแล้ว ✓</span>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if group == "order" and g.order.note %}
+      <div class="mt-4 rounded-xl border border-dashed border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-700">📌 หมายเหตุ: {{ g.order.note }}</div>
+    {% endif %}
+  </section>
+{% empty %}
+  <div class="card text-sm text-slate-500 md:col-span-2 xl:col-span-3">ไม่มีรายการอาหารที่ต้องจัดเตรียมในขณะนี้</div>
+{% endfor %}
+</div>
+{% endblock %}

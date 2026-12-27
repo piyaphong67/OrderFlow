@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}ไม่มีสิทธิ์เข้าถึง · OrderFlow{% endblock %}
+{% block content %}
+<div class="card mx-auto mt-16 max-w-md text-center">
+  <h1 class="mb-2 text-xl font-bold">ไม่มีสิทธิ์เข้าถึงหน้านี้</h1>
+  <p class="mb-4 text-sm text-slate-500">บทบาทของคุณไม่สามารถใช้งานหน้านี้ได้</p>
+  <a class="btn-primary" href="{% url 'home' %}">กลับหน้าหลัก</a>
+</div>
+{% endblock %}

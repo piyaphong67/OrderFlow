@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}จัดการโต๊ะ · OrderFlow{% endblock %}
+{% block content %}
+<div class="mb-4 flex items-center justify-between">
+  <h1 class="text-xl font-bold">จัดการโต๊ะ</h1>
+  <a class="btn-primary" href="{% url 'tables:create' %}">เพิ่มโต๊ะ</a>
+</div>
+<div class="card overflow-x-auto p-0">
+  <table class="w-full text-sm">
+    <thead class="bg-primary-light text-left text-primary">
+      <tr><th class="px-4 py-3">หมายเลข</th><th class="px-4 py-3">ชื่อแสดงผล</th><th class="px-4 py-3">สถานะ</th><th class="px-4 py-3">จัดการ</th></tr>
+    </thead>
+    <tbody>
+    {% for t in tables %}
+      <tr class="border-t border-slate-100">
+        <td class="px-4 py-3 font-medium">{{ t.table_number }}</td>
+        <td class="px-4 py-3">{{ t.display_name|default:"-" }}</td>
+        <td class="px-4 py-3">{{ t.get_status_display }}</td>
+        <td class="flex gap-2 px-4 py-3">
+          <a class="btn-soft" href="{% url 'tables:edit' t.pk %}">แก้ไข</a>
+          <form method="post" action="{% url 'tables:toggle' t.pk %}">{% csrf_token %}
+            <button type="submit" class="{% if t.status == 'INACTIVE' %}btn-soft{% else %}btn-danger{% endif %}">{% if t.status == "INACTIVE" %}เปิดใช้งาน{% else %}ปิดใช้งาน{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">ยังไม่มีโต๊ะ กดเพิ่มโต๊ะ หรือรัน <code>python manage.py seed_tables</code></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

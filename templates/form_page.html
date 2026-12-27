@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · OrderFlow{% endblock %}
+{% block content %}
+<div class="card max-w-xl">
+  <h1 class="mb-4 text-xl font-bold">{{ title }}</h1>
+  <form method="post" {% if form.is_multipart %}enctype="multipart/form-data"{% endif %} class="space-y-4">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div>
+        <label class="mb-1 block text-sm font-medium" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<p class="mt-1 text-xs text-slate-500">{{ field.help_text }}</p>{% endif %}
+        {% for error in field.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="flex gap-2">
+      <button type="submit" class="btn-primary">บันทึก</button>
+      <a class="btn-soft" href="{% url back_url %}">ยกเลิก</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

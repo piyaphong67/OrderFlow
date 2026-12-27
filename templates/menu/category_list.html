@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}จัดการหมวดหมู่ · OrderFlow{% endblock %}
+{% block content %}
+<div class="mb-4 flex items-center justify-between">
+  <h1 class="text-xl font-bold">จัดการหมวดหมู่</h1>
+  <a class="btn-primary" href="{% url 'menu:category_create' %}">เพิ่มหมวดหมู่</a>
+</div>
+<div class="card overflow-x-auto p-0">
+  <table class="w-full text-sm">
+    <thead class="bg-primary-light text-left text-primary">
+      <tr><th class="px-4 py-3">ชื่อ</th><th class="px-4 py-3">คำอธิบาย</th><th class="px-4 py-3">สถานะ</th><th class="px-4 py-3">จัดการ</th></tr>
+    </thead>
+    <tbody>
+    {% for c in categories %}
+      <tr class="border-t border-slate-100">
+        <td class="px-4 py-3 font-medium">{{ c.name }}</td>
+        <td class="px-4 py-3">{{ c.description|default:"-" }}</td>
+        <td class="px-4 py-3">{% if c.is_active %}เปิดใช้งาน{% else %}ปิดใช้งาน{% endif %}</td>
+        <td class="flex gap-2 px-4 py-3">
+          <a class="btn-soft" href="{% url 'menu:category_edit' c.pk %}">แก้ไข</a>
+          <form method="post" action="{% url 'menu:category_toggle' c.pk %}">{% csrf_token %}
+            <button type="submit" class="btn-soft">{% if c.is_active %}ปิดใช้งาน{% else %}เปิดใช้งาน{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">ยังไม่มีหมวดหมู่</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

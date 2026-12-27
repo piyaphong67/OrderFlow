@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}ออเดอร์ #{{ order.pk }} · OrderFlow{% endblock %}
+{% block content %}
+<a class="text-sm text-primary" href="{% url 'orders:list' %}">← กลับไปรายการออเดอร์</a>
+<div class="card mt-2 max-w-2xl">
+  <div class="mb-3 flex items-center justify-between">
+    <h1 class="text-xl font-bold">{{ order.table.label }} · ออเดอร์ #{{ order.pk }}</h1>
+    {% include "orders/_status_badge.html" with status=order.status label=order.get_status_display %}
+  </div>
+  <p class="mb-3 text-sm text-slate-500">สั่งเมื่อ {{ order.created_at|date:"j M Y H:i" }} น. · โดย {{ order.created_by.name }}</p>
+  {% if order.note %}<p class="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-700">หมายเหตุ: {{ order.note }}</p>{% endif %}
+  <table class="w-full text-sm">
+    <thead class="text-left text-slate-500"><tr><th class="py-2">รายการ</th><th>จำนวน</th><th>ราคา/หน่วย</th><th>รวม</th><th>สถานะ</th></tr></thead>
+    <tbody>
+    {% for item in order.items.all %}
+      <tr class="border-t border-slate-100">
+        <td class="py-2">{{ item.item_name }}</td><td>{{ item.quantity }}</td><td>{{ item.unit_price }}</td><td>{{ item.line_total }}</td>
+        <td>
+          {% include "orders/_status_badge.html" with status=item.status label=item.get_status_display %}
+          {% if item.status == "READY" and order.status != "CANCELLED" %}
+            <form class="mt-1" method="post" action="{% url 'orders:item_serve' item.pk %}">{% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn-primary px-3 py-1">เสิร์ฟแล้ว</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="mt-3 text-right text-lg font-bold">รวมทั้งหมด {{ order.total }} บาท</div>
+  {% if user.role == "MANAGER" and order.is_open %}
+    <form class="mt-4" method="post" action="{% url 'orders:cancel' order.pk %}" onsubmit="return confirm('ยืนยันยกเลิกออเดอร์นี้?');">{% csrf_token %}
+      <button type="submit" class="btn-danger">ยกเลิกออเดอร์</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

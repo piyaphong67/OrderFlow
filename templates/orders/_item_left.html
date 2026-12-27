@@ -1,0 +1,11 @@
+<div class="flex min-w-0 items-center gap-3">
+  {% if item.menu_item.image %}
+    <img class="h-10 w-10 shrink-0 rounded-lg object-cover" src="{{ item.menu_item.image.url }}" alt="">
+  {% else %}
+    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg" aria-hidden="true">🍽</div>
+  {% endif %}
+  <div class="min-w-0">
+    <div class="truncate font-medium">{{ item.item_name }} × {{ item.quantity }}</div>
+    <div class="text-xs"><span class="text-slate-500">สถานะ:</span> <span class="font-medium {{ item.text_class }}">{{ item.get_status_display }}</span></div>
+  </div>
+</div>

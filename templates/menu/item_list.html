@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}จัดการเมนู · OrderFlow{% endblock %}
+{% block content %}
+<div class="mb-4 flex items-center justify-between">
+  <h1 class="text-xl font-bold">จัดการเมนู</h1>
+  <a class="btn-primary" href="{% url 'menu:item_create' %}">เพิ่มเมนู</a>
+</div>
+<form method="get" class="mb-4 flex flex-wrap gap-2">
+  <input class="input max-w-xs" type="search" name="q" value="{{ q }}" placeholder="ค้นหาเมนู">
+  <select class="input max-w-[14rem]" name="category">
+    <option value="">ทุกหมวดหมู่</option>
+    {% for c in categories %}<option value="{{ c.pk }}" {% if category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+  </select>
+  <button class="btn-primary" type="submit">ค้นหา</button>
+</form>
+<div class="card overflow-x-auto p-0">
+  <table class="w-full text-sm">
+    <thead class="bg-primary-light text-left text-primary">
+      <tr><th class="px-4 py-3">เมนู</th><th class="px-4 py-3">หมวดหมู่</th><th class="px-4 py-3">ราคา</th><th class="px-4 py-3">สถานะ</th><th class="px-4 py-3">จัดการ</th></tr>
+    </thead>
+    <tbody>
+    {% for item in items %}
+      <tr class="border-t border-slate-100">
+        <td class="px-4 py-3 font-medium">{{ item.name }}</td>
+        <td class="px-4 py-3">{{ item.category.name }}</td>
+        <td class="px-4 py-3">{{ item.price }}</td>
+        <td class="px-4 py-3">{% if item.is_available %}เปิดขาย{% else %}ซ่อน{% endif %}</td>
+        <td class="flex gap-2 px-4 py-3">
+          <a class="btn-soft" href="{% url 'menu:item_edit' item.pk %}">แก้ไข</a>
+          <form method="post" action="{% url 'menu:item_toggle' item.pk %}">{% csrf_token %}
+            <button type="submit" class="btn-soft">{% if item.is_available %}ซ่อน{% else %}เปิดขาย{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">ยังไม่มีเมนู</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

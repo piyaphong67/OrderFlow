@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% load l10n %}
+{% block title %}รับออเดอร์ {{ table.label }} · OrderFlow{% endblock %}
+{% block content %}
+<form method="post" id="order-form">
+  {% csrf_token %}
+  <input type="hidden" name="token" value="{{ token }}">
+  <div id="cart-inputs"></div>
+
+  <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <a class="text-sm text-slate-500 hover:text-slate-800" href="{% url 'tables:select' %}">← กลับไปเลือกโต๊ะ</a>
+      <h1 class="mt-1 text-2xl font-bold">รับออเดอร์ • {{ table.label }}</h1>
+      <p class="text-sm text-slate-500">ค้นหาเมนูอาหารและเลือกเพิ่มลงในตะกร้าสินค้า</p>
+      {% if current_order %}
+        <p class="mt-2 rounded-xl bg-orange-50 px-4 py-2 text-sm text-orange-700">
+          โต๊ะนี้มีออเดอร์ #{{ current_order.pk }} เปิดอยู่ รายการที่เลือกจะถูกเพิ่มเข้าออเดอร์เดิม
+        </p>
+      {% endif %}
+    </div>
+    <span id="cart-status" class="rounded-full bg-blue-50 px-4 py-2 text-sm font-medium text-blue-600">🛒 กำลังเลือกรายการ</span>
+  </div>
+
+  <div class="mb-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+    <span aria-hidden="true">🔍</span>
+    <input id="menu-search" type="search" class="w-full bg-transparent text-sm outline-none" placeholder="พิมพ์ค้นหาชื่อเมนู หรือ หมวดหมู่ (เช่น ส้มตำ, ต้มยำ)...">
+  </div>
+
+  <div class="mb-5 flex flex-wrap gap-2">
+    <button type="button" class="chip chip-active" data-cat="all">ทั้งหมด</button>
+    {% for c in categories %}<button type="button" class="chip" data-cat="{{ c.pk }}">{{ c.name }}</button>{% endfor %}
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div>
+      {% if categories %}
+      <div id="menu-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {% for c in categories %}{% for item in c.available_items %}
+        <div class="menu-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+             data-id="{{ item.pk }}" data-name="{{ item.name }}" data-price="{{ item.price|unlocalize }}"
+             data-category="{{ c.pk }}" data-search="{{ item.name|lower }} {{ c.name|lower }}">
+          <div class="flex items-center gap-3">
+            {% if item.image %}
+              <img class="h-14 w-14 shrink-0 rounded-xl object-cover" src="{{ item.image.url }}" alt="">
+            {% else %}
+              <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-2xl" aria-hidden="true">🍽</div>
+            {% endif %}
+            <div class="min-w-0">
+              <div class="truncate font-medium">{{ item.name }}</div>
+              <span class="mt-1 inline-block rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{{ c.name }}</span>
+            </div>
+          </div>
+          <div class="mt-3 flex items-center justify-between border-t border-dashed border-slate-200 pt-3">
+            <span class="font-bold">฿{{ item.price|floatformat:"-2" }}</span>
+            <button type="button" data-add class="rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark">+ เพิ่ม</button>
+          </div>
+        </div>
+        {% endfor %}{% endfor %}
+      </div>
+      <p id="no-result" class="card hidden text-sm text-slate-500">ไม่พบเมนูที่ค้นหา</p>
+      {% else %}
+        <div class="card text-sm text-slate-500">ยังไม่มีเมนูที่เปิดขาย กรุณาให้ผู้จัดการเพิ่มเมนูก่อน</div>
+      {% endif %}
+    </div>
+
+    <aside class="self-start rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-6">
+      <h2 class="mb-3 border-b border-slate-100 pb-3 font-bold">🛒 รายการที่เลือก</h2>
+      <div id="cart-empty" class="py-8 text-center text-sm text-slate-500">
+        <div class="mb-2 text-3xl" aria-hidden="true">🛒</div>ยังไม่มีรายการในตะกร้า
+      </div>
+      <ul id="cart-list" class="divide-y divide-slate-100 text-sm"></ul>
+
+      <label class="mb-1 mt-4 block text-xs font-medium text-slate-500" for="order-note">📌 หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+      <input id="order-note" class="input" type="text" name="note" maxlength="255" placeholder="เช่น เผ็ดน้อย, ไม่ใส่หวาน...">
+
+      <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
+        <span class="text-sm text-slate-500">ยอดรวมทั้งสิ้น</span>
+        <span class="text-xl font-bold" id="order-total">฿0</span>
+      </div>
+      <button type="submit" id="order-submit" class="mt-4 w-full rounded-xl bg-primary px-4 py-3 text-sm font-medium text-white hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-40" disabled>ส่งออเดอร์ไปครัว</button>
+    </aside>
+  </div>
+</form>
+
+<script>
+(function () {
+  var MAX = 99;
+  var form = document.getElementById('order-form');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.menu-card'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('[data-cat]'));
+  var search = document.getElementById('menu-search');
+  var noResult = document.getElementById('no-result');
+  var cartList = document.getElementById('cart-list');
+  var cartEmpty = document.getElementById('cart-empty');
+  var cartInputs = document.getElementById('cart-inputs');
+  var totalEl = document.getElementById('order-total');
+  var statusEl = document.getElementById('cart-status');
+  var submit = document.getElementById('order-submit');
+  var cart = {};          // id -> {name, price, qty}
+  var activeCat = 'all', term = '', sending = false;
+
+  function money(n) {
+    return '฿' + n.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;   // textContent กัน HTML แทรกจากชื่อเมนู
+    return e;
+  }
+  function change(id, delta) {
+    var line = cart[id];
+    if (!line) return;
+    line.qty = Math.min(MAX, line.qty + delta);
+    if (line.qty <= 0) delete cart[id];
+    render();
+  }
+  function render() {
+    cartList.innerHTML = '';
+    cartInputs.innerHTML = '';
+    var ids = Object.keys(cart), total = 0, count = 0;
+    ids.forEach(function (id) {
+      var line = cart[id];
+      total += line.qty * line.price;
+      count += line.qty;
+
+      var li = el('li', 'py-3');
+      var top = el('div', 'flex items-start justify-between gap-2');
+      top.appendChild(el('span', 'font-medium', line.name));
+      top.appendChild(el('span', 'whitespace-nowrap', money(line.qty * line.price)));
+      var row = el('div', 'mt-2 flex items-center gap-2');
+      var minus = el('button', 'btn-soft px-3 py-1', '−'); minus.type = 'button';
+      minus.addEventListener('click', function () { change(id, -1); });
+      var qty = el('span', 'w-8 text-center font-medium', String(line.qty));
+      var plus = el('button', 'btn-soft px-3 py-1', '+'); plus.type = 'button';
+      plus.addEventListener('click', function () { change(id, 1); });
+      var del = el('button', 'ml-auto text-xs text-red-600 hover:underline', 'ลบ'); del.type = 'button';
+      del.addEventListener('click', function () { delete cart[id]; render(); });
+      row.appendChild(minus); row.appendChild(qty); row.appendChild(plus); row.appendChild(del);
+      li.appendChild(top); li.appendChild(row);
+      cartList.appendChild(li);
+
+      var input = document.createElement('input');
+      input.type = 'hidden'; input.name = 'qty_' + id; input.value = line.qty;
+      cartInputs.appendChild(input);
+    });
+    cartEmpty.classList.toggle('hidden', ids.length > 0);
+    totalEl.textContent = money(total);
+    statusEl.textContent = count ? '🛒 เลือกแล้ว ' + count + ' รายการ' : '🛒 กำลังเลือกรายการ';
+    submit.disabled = count === 0 || sending;
+  }
+  function applyFilter() {
+    var shown = 0;
+    cards.forEach(function (c) {
+      var ok = (activeCat === 'all' || c.dataset.category === activeCat) && (!term || c.dataset.search.indexOf(term) !== -1);
+      c.classList.toggle('hidden', !ok);
+      if (ok) shown++;
+    });
+    if (noResult) noResult.classList.toggle('hidden', shown > 0 || cards.length === 0);
+  }
+
+  cards.forEach(function (c) {
+    c.querySelector('[data-add]').addEventListener('click', function () {
+      var id = c.dataset.id;
+      if (!cart[id]) cart[id] = { name: c.dataset.name, price: parseFloat(c.dataset.price), qty: 0 };
+      cart[id].qty = Math.min(MAX, cart[id].qty + 1);
+      render();
+    });
+  });
+  chips.forEach(function (b) {
+    b.addEventListener('click', function () {
+      activeCat = b.dataset.cat;
+      chips.forEach(function (x) { x.classList.toggle('chip-active', x === b); });
+      applyFilter();
+    });
+  });
+  search.addEventListener('input', function () { term = search.value.trim().toLowerCase(); applyFilter(); });
+  form.addEventListener('submit', function (e) {
+    if (sending || !Object.keys(cart).length) { e.preventDefault(); return; }
+    sending = true; submit.disabled = true; submit.textContent = 'กำลังส่ง...';
+  });
+  render();
+})();
+</script>
+{% endblock %}
